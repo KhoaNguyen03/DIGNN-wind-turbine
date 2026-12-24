@@ -1,0 +1,15 @@
+# dataset: 157 MB, above GitHub's 100 MB file limit (see data/README.md)
+data/*.csv
+
+# run outputs (reference results are kept in results/)
+outputs/
+*.npz
+*.pt
+
+__pycache__/
+*.pyc
+venv/
+.venv/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,12 @@
+pandas==2.3.0
+numpy==2.2.6
+scikit-learn==1.7.2
+matplotlib==3.10.6
+seaborn==0.13.2
+scipy==1.16.0
+
+# PyTorch: install separately using the command matching your platform, e.g.:
+#   GPU (CUDA 11.8):  pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu118
+#   CPU only:          pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+# See https://pytorch.org/get-started/locally/ for other CUDA versions.
+# The script auto-detects CUDA (torch.cuda.is_available()) and falls back to CPU if unavailable.

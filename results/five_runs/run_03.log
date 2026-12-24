@@ -1,0 +1,129 @@
+PyTorch 2.7.1+cu118 loaded successfully
+Random seed: 50 | pre-fault hours excluded from 2016 normal data: 200 | env lag windows (h): none | val split: chrono | RF fit on: train | prediction horizon: 36 step(s) = 360 min | DIGNN ensemble: 4 | threshold: fa_budget | MACD gate: off
+DIGNN Multi-Turbine Temperature Anomaly Detection
+Features: 24 temperature sensors
+Turbines: 4 wind turbines
+Total features defined: 24 sensors over 7 components.
+Data Shape: (410134, 85). Available Temp Features: 24/24
+Data cleaning complete. Removed 42 duplicate rows. Final size: 410092 samples.
+Excluded 13349 pre-fault rows (2016) from normal training/validation data
+Train Data Prepared: (188155, 24) (Normal only)
+Test Data Prepared: (208576, 24) (All classes)
+Total Anomalies in Test: 9
+Environmental RF fitted on 150522 of 188155 normal 2016 rows (train)
+Environmental Preprocessing Complete. Residuals shape: (188155, 24)
+Dev split (2016, chrono): 150522 train rows, 37633 val rows, 0 buffer rows dropped
+Sequences built per turbine (chronological): 150238 train, 37633 val
+
+[DIGNN ensemble member 1/4, seed 50]
+Training DIGNN on cuda...
+Epoch  1/30 | Train Loss: 0.7360 | Val Loss: 0.9268
+Epoch  5/30 | Train Loss: 0.6675 | Val Loss: 0.9201
+Epoch 10/30 | Train Loss: 0.6129 | Val Loss: 0.9753
+Early stopping at epoch 10
+Restored best checkpoint (Val Loss: 0.9132)
+  member val RMSE: 4.7265°C
+
+[DIGNN ensemble member 2/4, seed 51]
+Training DIGNN on cuda...
+Epoch  1/30 | Train Loss: 0.7314 | Val Loss: 0.9275
+Epoch  5/30 | Train Loss: 0.6652 | Val Loss: 0.9415
+Epoch 10/30 | Train Loss: 0.6121 | Val Loss: 0.9566
+Early stopping at epoch 11
+Restored best checkpoint (Val Loss: 0.9195)
+  member val RMSE: 4.7774°C
+
+[DIGNN ensemble member 3/4, seed 52]
+Training DIGNN on cuda...
+Epoch  1/30 | Train Loss: 0.7331 | Val Loss: 0.9128
+Epoch  5/30 | Train Loss: 0.6675 | Val Loss: 0.9300
+Early stopping at epoch 9
+Restored best checkpoint (Val Loss: 0.9128)
+  member val RMSE: 4.7609°C
+
+[DIGNN ensemble member 4/4, seed 53]
+Training DIGNN on cuda...
+Epoch  1/30 | Train Loss: 0.7340 | Val Loss: 0.9135
+Epoch  5/30 | Train Loss: 0.6671 | Val Loss: 0.9332
+Early stopping at epoch 9
+Restored best checkpoint (Val Loss: 0.9135)
+  member val RMSE: 4.7456°C
+SOH score: raw_l2
+Final Train RMSE: 4.0888°C
+Final Val RMSE:   4.6650°C
+KDE 95th Percentile Threshold: 41.4385°C
+STEP 5: Fault-Group Suspicion Analysis
+[figure saved] outputs/run_03/figures/fig_01_step5_fault_group.png
+[figure saved] outputs/run_03/figures/fig_02_step5_fault_group.png
+[scores saved] outputs/run_03/scores.npz
+STEP 6c: Graph Correlation Monitor — Sensor Correlation Degradation
+[figure saved] outputs/run_03/figures/fig_03_step6c_graph_corr.png
+[figure saved] outputs/run_03/figures/fig_04_step6c_graph_corr.png
+[figure saved] outputs/run_03/figures/fig_05_step6c_graph_corr.png
+[figure saved] outputs/run_03/figures/fig_06_step6c_graph_corr.png
+
+Threshold calibration on 2016 (FA budget 1.0/turbine-month, STEP 6d logic)
+       q      thr  2016 det  FA/tm (2016 val)
+     0.9    34.34      1/12              1.53
+    0.95    41.48      4/12              3.39
+    0.97    46.32     10/12              4.05
+    0.98    50.09     12/12              3.83
+    0.99    56.75      8/12              3.83
+   0.995    64.19      8/12              2.52
+   0.998    75.61      6/12              0.99
+   0.999    86.71      4/12              0.22
+  0.9995    99.77      3/12              0.11
+Selected q=0.998 -> DETECTION_THRESHOLD=75.61 (KDE threshold was 41.44); 2016: 6/12 faults, FA 0.99/turbine-month
+
+Turbine   Raw alarm pts  Alarm groups  Valid groups  Rejected
+T01                  75            24            23         1
+T06                  82            23            22         1
+T07                 197            24            23         1
+T11                  18            12            12         0
+
+Turbine Fault  Lead times of ALL matching episodes (h)   Episode count
+--------------------------------------------------------------------------------
+T01     F1     105.8                                     1
+T06     F4     (none — MISSED)                           0
+T06     F2     127.5                                     1
+T07     F4     94.3                                      1
+T07     F3     198.7                                     1
+T07     F3     (none — MISSED)                           0
+T07     F4     174.5                                     1
+T11     F4     (none — MISSED)                           0
+T11     F4     (none — MISSED)                           0
+
+Sum of episode counts above should equal 'True-Positive' total in the false-alert table below.
+Turbine   Total Valid  True-Positive  False Alerts   Test Months   False/Turbine-Month
+--------------------------------------------------------------------------------------
+T01                23              1            22          11.9                  1.85
+T06                22              1            21          11.9                  1.77
+T07                23              3            20          11.9                  1.68
+T11                12              0            12          11.9                  1.01
+--------------------------------------------------------------------------------------
+TOTAL              80              5            75          47.6                  1.58
+
+False alerts per turbine-month (overall, DETECTION_THRESHOLD=75.61): 1.58
+[figure saved] outputs/run_03/figures/fig_07_step6d_dashboard.png
+[figure saved] outputs/run_03/figures/fig_08_results_dashboard.png
+[figure saved] outputs/run_03/figures/fig_09_results_dashboard.png
+[figure saved] outputs/run_03/figures/fig_10_results_dashboard.png
+STEP 7: Fault Class Prediction — Pipeline-Aware Spearman Classification
+--------------------------------------------------------------------------------
+Architecture: Step 6d determines Anomaly Validity (Is it a fault?).
+              Step 7 determines Fault Signature (Which fault is it?) via Spearman.
+--------------------------------------------------------------------------------
+Extracted 23 profiles: 5 fault events, 18 STEP 6d false-alert episodes (Normal).
+
+Class       n  correct  no LOO prototype  no alarm (->Normal)
+Normal     18        8                 0                    0
+F1          1        0                 1                    0
+F3          2        0                 0                    1
+F4          2        1                 0                    0
+Note: 1 profile(s) belong to a class with no other member -> cannot be classified correctly by LOO (too few events of that class in 2017).
+Fault-event accuracy : 1/5 (20.0%)
+False-alert accuracy : 8/18 (44.4%)
+Overall Classification Accuracy: 9/23 (39.1%)
+[figure saved] outputs/run_03/figures/fig_11_step7_classification.png
+[figure saved] outputs/run_03/figures/fig_12_step7_classification.png
+RESULT_JSON:{"run_id": "run_03", "seed": 50, "n_ensemble": 4, "soh_score": "raw_l2", "macd_gate": false, "detection_threshold_C": 75.61132863576937, "n_faults_total": 9, "n_detected": 5, "n_missed": 4, "detection_rate": 0.5555555555555556, "avg_lead_time_h": 140.16666666666666, "true_positive_total": 5, "false_alerts_total": 75, "false_alerts_per_turbine_month": 1.5772626084286483, "step7_n_profiles": 23, "step7_n_correct": 9, "step7_accuracy": 0.391304347826087, "step7_n_fault_profiles": 5, "step7_fault_accuracy": 0.2, "step7_n_false_alert_profiles": 18, "step7_false_alert_accuracy": 0.4444444444444444, "step7_n_no_loo_prototype": 1, "threshold_calibration": {"mode": "fa_budget", "kde_threshold": 41.43845279832334, "q": 0.998, "dev_detected": 6, "dev_n_faults": 12, "dev_fa_per_turbine_month": 0.9853937804421131, "fa_budget": 1.0, "threshold": 75.61132863576937}}
