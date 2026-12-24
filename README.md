@@ -104,6 +104,10 @@ are normal.
 - **The fault type is not identified**: one correct fault event over all 5 runs. STEP 7 overall accuracy (40 ± 8 %) comes almost only
   from recognising false alerts.
 
+## Author
+
+Khoa Nguyen Dang
+
 ## Licence and citation
 
 TODO (authors): add a `LICENSE` file and the citation of the paper. The dataset has its own terms, see `data/README.md`.
