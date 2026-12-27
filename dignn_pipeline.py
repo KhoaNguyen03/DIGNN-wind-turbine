@@ -44,7 +44,7 @@ def _save_current_figure(name_hint=''):
 #
 # ### Overview
 # Early fault warning for wind turbines from multi-sensor SCADA temperature data.
-# The model is **DIGNN** (attention + LSTM). Its prediction error (SOH) raises alarms, which are grouped and re-checked by a two-layer filter. MACD (sensor correlation) is monitored; it gates alarms only if CONFIG['macd_gate'] is on.
+# The model is **DIGNN** (spectral graph network, spectral_net.py; the earlier attention + LSTM network is still available, see CONFIG['network']). Its prediction error (SOH) raises alarms, which are grouped and re-checked by a two-layer filter. MACD (sensor correlation) is monitored; it gates alarms only if CONFIG['macd_gate'] is on.
 #
 # ---
 #
@@ -62,7 +62,7 @@ def _save_current_figure(name_hint=''):
 # |---|---|
 # | **STEP 1** | Split the multi-turbine data by year (2016 development / 2017 test) |
 # | **STEP 2** | Covariate preprocessing: remove environmental effects (RF regression) |
-# | **STEP 3** | Train DIGNN (attention + LSTM) |
+# | **STEP 3** | Train DIGNN (spectral graph network) |
 # | **STEP 4** | KDE detection threshold (95th percentile); replaced in STEP 6d when threshold_mode is 'fa_budget' |
 # | **STEP 5** | Suspected fault analysis by sensor group (z-score deviation) |
 # | **STEP 6** | Early fault detection: SOH inference + graph correlation monitor + two-layer filter |
@@ -162,9 +162,14 @@ CONFIG = {
     # STEP 6d MACD gate. False (default): alarms depend on the DIGNN SOH only; MACD is still computed and
     # plotted in STEP 6c. True: an alarm also needs MACD >= its normal mean. Env DIGNN_MACD_GATE=1 / 0.
     'macd_gate': os.environ.get('DIGNN_MACD_GATE', '0').strip() == '1',
+    # Network of STEP 3. 'spectral' (default): spectral graph network (spectral_net.py).
+    # 'attention_lstm': the earlier network (configuration final_42). Env DIGNN_NET.
+    'network': os.environ.get('DIGNN_NET', 'spectral').strip().lower(),
     'fa_budget': float(os.environ.get('DIGNN_FA_BUDGET', 1.0)),
     'threshold_quantiles': [0.90, 0.95, 0.97, 0.98, 0.99, 0.995, 0.998, 0.999, 0.9995],
 }
+if CONFIG['network'] not in ('spectral', 'attention_lstm'):
+    raise ValueError(f"unknown network {CONFIG['network']!r}")
 VAL_BLOCK_DAYS = range(15, 21)   # 15..20 -> ~20% of each month
 VAL_BUFFER_DAYS = (14, 21)
 ENV_LAG_COLUMNS = ['Amb_Temp_Avg', 'Grd_Prod_Pwr_Avg']
@@ -173,6 +178,7 @@ print(f"Random seed: {CONFIG['random_state']} | pre-fault hours excluded from 20
       f" | val split: {CONFIG['val_mode']} | RF fit on: {CONFIG['rf_fit']}"
       f" | prediction horizon: {CONFIG['horizon_steps']} step(s) = {CONFIG['horizon_steps'] * 10} min"
       f" | DIGNN ensemble: {CONFIG['n_ensemble']} | threshold: {CONFIG['threshold_mode']}"
+      f" | network: {CONFIG['network']}"
       f" | MACD gate: {'on' if CONFIG['macd_gate'] else 'off'}")
 
 print("DIGNN Multi-Turbine Temperature Anomaly Detection")
@@ -443,7 +449,10 @@ print(f"Dev split (2016, {CONFIG['val_mode']}): {int((~dev_is_val & ~dev_is_buf)
 # ==============================================================================
 
 # ----- (from notebook cell 12) -----
+from spectral_net import SpectralDIGNN
+
 class FixedDIGNN(nn.Module):
+    """Attention + LSTM network (CONFIG['network'] = 'attention_lstm')."""
     def __init__(self, input_dim, hidden_dims, num_sensors, num_heads=4, dropout=0.15):
         super(FixedDIGNN, self).__init__()
         self.feature_projection = nn.Linear(input_dim, hidden_dims[0])
@@ -549,7 +558,10 @@ def train_fixed_dignn(X_train_seq, y_train_seq, X_val_seq, y_val_seq, epochs=30,
     train_loader = DataLoader(TensorDataset(X_train_tensor.to(device), y_train_tensor.to(device)), batch_size=batch_size, shuffle=True, drop_last=True)
     val_loader = DataLoader(TensorDataset(X_val_tensor.to(device), y_val_tensor.to(device)), batch_size=batch_size, shuffle=False)
 
-    model = FixedDIGNN(input_dim=X_train_seq.shape[2], hidden_dims=[96, 64, 32], num_sensors=y_train_seq.shape[1]).to(device)
+    if CONFIG['network'] == 'spectral':
+        model = SpectralDIGNN(num_sensors=y_train_seq.shape[1], window=X_train_seq.shape[1]).to(device)
+    else:
+        model = FixedDIGNN(input_dim=X_train_seq.shape[2], hidden_dims=[96, 64, 32], num_sensors=y_train_seq.shape[1]).to(device)
     optimizer = optim.AdamW(model.parameters(), lr=lr, weight_decay=5e-4)
     criterion = nn.MSELoss()
     scheduler = ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=4)
@@ -1647,6 +1659,7 @@ _summary = {
     'seed': CONFIG['random_state'],
     'n_ensemble': CONFIG['n_ensemble'],
     'soh_score': CONFIG['soh_score'],
+    'network': CONFIG['network'],
     'macd_gate': CONFIG['macd_gate'],
     'detection_threshold_C': float(DETECTION_THRESHOLD),
     'n_faults_total': len(twolayer_events),

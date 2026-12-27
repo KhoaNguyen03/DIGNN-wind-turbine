@@ -1,0 +1,128 @@
+PyTorch 2.7.1+cu118 loaded successfully
+Random seed: 58 | pre-fault hours excluded from 2016 normal data: 200 | env lag windows (h): none | val split: chrono | RF fit on: train | prediction horizon: 36 step(s) = 360 min | DIGNN ensemble: 4 | threshold: fa_budget | sensor graph: off | network: spectral | MACD gate: off
+DIGNN Multi-Turbine Temperature Anomaly Detection
+Features: 24 temperature sensors
+Turbines: 4 wind turbines
+Total features defined: 24 sensors over 7 components.
+Data Shape: (410134, 85). Available Temp Features: 24/24
+Data cleaning complete. Removed 42 duplicate rows. Final size: 410092 samples.
+Excluded 13349 pre-fault rows (2016) from normal training/validation data
+Train Data Prepared: (188155, 24) (Normal only)
+Test Data Prepared: (208576, 24) (All classes)
+Total Anomalies in Test: 9
+Environmental RF fitted on 150522 of 188155 normal 2016 rows (train)
+Environmental Preprocessing Complete. Residuals shape: (188155, 24)
+Dev split (2016, chrono): 150522 train rows, 37633 val rows, 0 buffer rows dropped
+Sequences built per turbine (chronological): 150238 train, 37633 val
+
+[DIGNN ensemble member 1/4, seed 58]
+Training DIGNN on cuda...
+Epoch  1/30 | Train Loss: 0.8570 | Val Loss: 0.9538
+Epoch  5/30 | Train Loss: 0.8294 | Val Loss: 0.9597
+Early stopping at epoch 9
+Restored best checkpoint (Val Loss: 0.9538)
+  member val RMSE: 4.9708°C
+
+[DIGNN ensemble member 2/4, seed 59]
+Training DIGNN on cuda...
+Epoch  1/30 | Train Loss: 0.8572 | Val Loss: 0.9547
+Epoch  5/30 | Train Loss: 0.8282 | Val Loss: 0.9581
+Early stopping at epoch 9
+Restored best checkpoint (Val Loss: 0.9547)
+  member val RMSE: 4.9635°C
+
+[DIGNN ensemble member 3/4, seed 60]
+Training DIGNN on cuda...
+Epoch  1/30 | Train Loss: 0.8585 | Val Loss: 0.9648
+Epoch  5/30 | Train Loss: 0.8289 | Val Loss: 0.9786
+Epoch 10/30 | Train Loss: 0.8071 | Val Loss: 0.9777
+Early stopping at epoch 11
+Restored best checkpoint (Val Loss: 0.9483)
+  member val RMSE: 4.9327°C
+
+[DIGNN ensemble member 4/4, seed 61]
+Training DIGNN on cuda...
+Epoch  1/30 | Train Loss: 0.8582 | Val Loss: 0.9682
+Epoch  5/30 | Train Loss: 0.8289 | Val Loss: 0.9739
+Epoch 10/30 | Train Loss: 0.7934 | Val Loss: 0.9726
+Early stopping at epoch 10
+Restored best checkpoint (Val Loss: 0.9606)
+  member val RMSE: 4.9400°C
+SOH score: raw_l2
+Final Train RMSE: 4.6297°C
+Final Val RMSE:   4.9274°C
+KDE 95th Percentile Threshold: 43.6270°C
+STEP 5: Fault-Group Suspicion Analysis
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_01_step5_fault_group.png
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_02_step5_fault_group.png
+[scores saved] /root/DIGNN_graph/outputs/spectral_h36_58/scores.npz
+STEP 6c: Graph Correlation Monitor — Sensor Correlation Degradation
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_03_step6c_graph_corr.png
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_04_step6c_graph_corr.png
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_05_step6c_graph_corr.png
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_06_step6c_graph_corr.png
+
+Threshold calibration on 2016 (FA budget 1.0/turbine-month, STEP 6d logic)
+       q      thr  2016 det  FA/tm (2016 val)
+     0.9    36.02      0/12              1.20
+    0.95    43.55      2/12              3.72
+    0.97    48.70     10/12              4.16
+    0.98    52.69     11/12              4.71
+    0.99    59.32     10/12              3.94
+   0.995    67.51      9/12              2.63
+   0.998    77.31      7/12              1.09
+   0.999    85.89      5/12              0.22
+  0.9995    99.65      2/12              0.11
+Selected q=0.999 -> DETECTION_THRESHOLD=85.89 (KDE threshold was 43.63); 2016: 5/12 faults, FA 0.22/turbine-month
+
+Turbine   Raw alarm pts  Alarm groups  Valid groups  Rejected
+T01                  35            13            12         1
+T06                  40            15            15         0
+T07                  65            22            21         1
+T11                   6             5             5         0
+
+Turbine Fault  Lead times of ALL matching episodes (h)   Episode count
+--------------------------------------------------------------------------------
+T01     F1     105.8                                     1
+T06     F4     (none — MISSED)                           0
+T06     F2     127.5                                     1
+T07     F4     94.3                                      1
+T07     F3     4.8                                       1
+T07     F3     37.5                                      1
+T07     F4     174.5, 83.2                               2
+T11     F4     (none — MISSED)                           0
+T11     F4     (none — MISSED)                           0
+
+Sum of episode counts above should equal 'True-Positive' total in the false-alert table below.
+Turbine   Total Valid  True-Positive  False Alerts   Test Months   False/Turbine-Month
+--------------------------------------------------------------------------------------
+T01                12              1            11          11.9                  0.92
+T06                15              1            14          11.9                  1.18
+T07                21              4            17          11.9                  1.43
+T11                 5              0             5          11.9                  0.42
+--------------------------------------------------------------------------------------
+TOTAL              53              6            47          47.6                  0.99
+
+False alerts per turbine-month (overall, DETECTION_THRESHOLD=85.89): 0.99
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_07_step6d_dashboard.png
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_08_results_dashboard.png
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_09_results_dashboard.png
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_10_results_dashboard.png
+STEP 7: Fault Class Prediction — Pipeline-Aware Spearman Classification
+--------------------------------------------------------------------------------
+Architecture: Step 6d determines Anomaly Validity (Is it a fault?).
+              Step 7 determines Fault Signature (Which fault is it?) via Spearman.
+--------------------------------------------------------------------------------
+Extracted 13 profiles: 3 fault events, 10 STEP 6d false-alert episodes (Normal).
+
+Class       n  correct  no LOO prototype  no alarm (->Normal)
+Normal     10        7                 0                    0
+F3          2        2                 0                    0
+F4          1        0                 1                    0
+Note: 1 profile(s) belong to a class with no other member -> cannot be classified correctly by LOO (too few events of that class in 2017).
+Fault-event accuracy : 2/3 (66.7%)
+False-alert accuracy : 7/10 (70.0%)
+Overall Classification Accuracy: 9/13 (69.2%)
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_11_step7_classification.png
+[figure saved] /root/DIGNN_graph/outputs/spectral_h36_58/figures/fig_12_step7_classification.png
+RESULT_JSON:{"run_id": "spectral_h36_58", "seed": 58, "n_ensemble": 4, "soh_score": "raw_l2", "macd_gate": false, "detection_threshold_C": 85.88634650515273, "n_faults_total": 9, "n_detected": 6, "n_missed": 3, "detection_rate": 0.6666666666666666, "avg_lead_time_h": 90.75, "true_positive_total": 6, "false_alerts_total": 47, "false_alerts_per_turbine_month": 0.988417901281953, "step7_n_profiles": 13, "step7_n_correct": 9, "step7_accuracy": 0.6923076923076923, "step7_n_fault_profiles": 3, "step7_fault_accuracy": 0.6666666666666666, "step7_n_false_alert_profiles": 10, "step7_false_alert_accuracy": 0.7, "step7_n_no_loo_prototype": 1, "threshold_calibration": {"mode": "fa_budget", "kde_threshold": 43.62704876415807, "q": 0.999, "dev_detected": 5, "dev_n_faults": 12, "dev_fa_per_turbine_month": 0.21897639565380292, "fa_budget": 1.0, "threshold": 85.88634650515273}}
