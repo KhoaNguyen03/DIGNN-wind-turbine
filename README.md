@@ -17,7 +17,7 @@ Mean and standard deviation of 5 runs. Each run trains its own 4-model ensemble 
 | | DIGNN (spectral) | Attention + LSTM | Random alarms, same number per turbine as DIGNN |
 |---|---|---|---|
 | Faults with an alarm in the 200 h before | **6.2 ± 0.4 of 9** | 5.2 ± 0.4 of 9 | 3.3 of 9 (3.6 of 9 if at least 48 h apart) |
-| False alerts per turbine-month | 1.43 ± 0.42 | 1.56 ± 0.08 | |
+| False alerts per turbine-month | 1.43 ± 0.43 | 1.56 ± 0.08 | |
 | Mean lead time | 109 ± 17 h | 130 ± 10 h | 108 h |
 | Alarm threshold | 80.8 ± 4.5 °C | 75.4 ± 0.5 °C | |
 | Validation RMSE (2016) | 4.92 °C | 4.68 °C | |
